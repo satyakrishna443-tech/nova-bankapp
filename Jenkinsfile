@@ -8,7 +8,7 @@ pipeline {
     stages {
         stage ('CheckOut from Git') {
             steps {
-                git branch: 'prod', url:'https://github.com/bkrrajmali/bankapp.git'
+                git branch: 'prod', url:'https://github.com/satyakrishna443-tech/nova-bankapp.git'
             }
         }
 
@@ -61,8 +61,8 @@ pipeline {
         withSonarQubeEnv('sonarserver') { // Name configured in Jenkins System Config
                     sh '''
                       $SCANNER_HOME/bin/sonar-scanner \
-                          -Dsonar.organization=bkrrajmali \
-                          -Dsonar.projectKey=bkrrajmali_novabank \
+                          -Dsonar.organization=satyakrishna443-tech \
+                          -Dsonar.projectKey=satyakrishna443-tech_novabank \
                           -Dsonar.projectName=novabank \
                           -Dsonar.sources=backend/src/main/java,frontend/server.js,frontend/public \
                           -Dsonar.test=backend/src/test/java \
