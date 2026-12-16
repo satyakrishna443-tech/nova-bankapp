@@ -4,6 +4,8 @@ pipeline {
         maven 'maven'
         jdk 'jdk21'
     }
+    environment {
+
         BACKEND_IMAGE   = "bank-backend"
         IMAGE_TAG       = "latest"
         FRONTEND_IMAGE  = "bank-frontend"
@@ -11,7 +13,7 @@ pipeline {
         ECR_REGISTRY    = "736395454211.dkr.ecr.us-east-1.amazonaws.com"
         BACKEND_FULL    = "${ECR_REGISTRY}/${BACKEND_IMAGE}:${IMAGE_TAG}"
         FRONTEND_FULL   = "${ECR_REGISTRY}/${FRONTEND_IMAGE}:${IMAGE_TAG}"
-
+    }
     stages {
         stage ('CheckOut from Git') {
             steps {
