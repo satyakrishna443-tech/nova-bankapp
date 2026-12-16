@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: backend
-        image: 736395454211.dkr.ecr.us-east-1.amazonaws.com
+        image: 736395454211.dkr.ecr.us-east-1.amazonaws.com/bank-backend:latest
         ports:
         - containerPort: 8080
         env:
