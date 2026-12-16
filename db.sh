@@ -30,9 +30,9 @@ echo "    VPC:  $VPC_ID ($VPC_CIDR)"
 
 echo "==> Finding public subnets (route 0.0.0.0/0 -> internet gateway)"
 PUBLIC_SUBNETS=$(aws ec2 describe-subnets \
-  --filters Name=vpc-id,Values="$VPC_ID" Name=map-public-ip-on-launch,Values=true \
-  --query 'Subnets[].SubnetId' --output text | tr '\t' '\n' | sort -u || true)
-
+  --filters Name=vpc-id,Values="$VPC_ID" \
+  --query 'Subnets[].SubnetId' --output text | tr '\t' '\n' | sort -u)
+  
 if [ -z "$PUBLIC_SUBNETS" ]; then
   echo "ERROR: no public subnets found in $VPC_ID" >&2; exit 1
 fi
