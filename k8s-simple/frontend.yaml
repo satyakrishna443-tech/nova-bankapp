@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-frontend:latest
+          image: 736395454211.dkr.ecr.us-east-1.amazonaws.com/bank-frontend:latest
           ports:
             - containerPort: 3000
           env:
