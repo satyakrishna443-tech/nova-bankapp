@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ---------- settings (change if needed) ----------
-VPC_NAME="eks-vpc"
+VPC_NAME="3Tire-VPC"
 REGION="us-east-1"
 DB_ID="novabank-db"
 DB_NAME="bank"
@@ -70,8 +70,8 @@ add_rule() {
   aws ec2 authorize-security-group-ingress --group-id "$RDS_SG" "$@" >/dev/null 2>&1 \
     && echo "    rule added: $*" || echo "    rule exists: $*"
 }
-# Everything inside eks-vpc (EKS nodes and pods) can reach the database
-add_rule --ip-permissions "IpProtocol=tcp,FromPort=5432,ToPort=5432,IpRanges=[{CidrIp=$VPC_CIDR,Description=eks-vpc}]"
+# Everything inside 3Tire-VPC (EKS nodes and pods) can reach the database
+add_rule --ip-permissions "IpProtocol=tcp,FromPort=5432,ToPort=5432,IpRanges=[{CidrIp=$VPC_CIDR,Description=3Tire-VPC}]"
 add_rule --ip-permissions "IpProtocol=tcp,FromPort=5432,ToPort=5432,IpRanges=[{CidrIp=$MY_IP/32,Description=my-desktop}]"
 
 echo "==> DB subnet group $SUBNET_GROUP"
