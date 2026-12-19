@@ -1,0 +1,148 @@
+name: Bankapp CI/CD
+
+on:
+  # push:
+  #   branches: [prod]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BACKEND_IMAGE: bank-backend
+  IMAGE_TAG: latest
+  FRONTEND_IMAGE: bank-frontend
+  AWS_REGION: us-east-1
+  ECR_REGISTRY: 175157388210.dkr.ecr.us-east-1.amazonaws.com
+  BACKEND_FULL: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-backend:latest
+  FRONTEND_FULL: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-frontend:latest
+  EKS_CLUSTER: shop
+  K8S_NAMESPACE: bank
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: CheckOut From Git
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK21 and Maven
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+          cache-dependency-path: backend/pom.xml
+
+      - name: Maven Compile
+        working-directory: backend
+        run: |
+          echo "This is Maven Compile Stage"
+          mvn -B compile
+
+      - name: Maven Test
+        working-directory: backend
+        run: |
+          echo "This is Maven Test Stage"
+          mvn -B test
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Frontend test
+        working-directory: frontend
+        run: |
+          echo "This is Frontend NodeJs test Stage"
+          npm install
+          npm test
+
+      # - name: Install trivy
+      #   run: |
+      #     echo "Installation of Trivy"
+      #     sudo apt-get update -y
+      #     sudo apt-get install -y wget gnupg
+      #     wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+      #     echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee -a /etc/apt/sources.list.d/trivy.list
+      #     sudo apt-get update -y
+      #     sudo apt-get install -y trivy
+
+      # - name: File System Scan By Trivy
+      #   run: |
+      #     echo "Trivy Scan Started"
+      #     trivy fs --format table --output trivy-fs-report.txt --severity HIGH,CRITICAL .
+
+      # - name: Upload Trivy FileSystem Report
+      #   if: always()
+      #   uses: actions/upload-artifact@v7
+      #   with:
+      #     name: trivy-fs-report
+      #     path: trivy-fs-report.txt
+
+      # - name: Sonar Analysis and Quality Gate
+      #   working-directory: backend
+      #   env:
+      #     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      #   run: |
+      #     mvn -B test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+      #       -Dsonar.host.url=https://sonarcloud.io \
+      #       -Dsonar.organization=bkrrajmali \
+      #       -Dsonar.projectKey=bkrrajmali_novabank \
+      #       -Dsonar.projectName=novabank \
+      #       -Dsonar.qualitygate.wait=false
+
+      - name: Maven Package
+        working-directory: backend
+        run: |
+          echo "This is Maven Package Stage"
+          mvn -B package -DskipTests
+
+      - name: Docker Build
+        run: |
+          echo "Docker Build Started"
+          docker build --pull -t ${BACKEND_IMAGE}:${IMAGE_TAG} backend
+          docker build --pull -t ${FRONTEND_IMAGE}:${IMAGE_TAG} frontend
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to AWS ECR
+        run: |
+          echo "AWS ECR Login"
+          aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
+      - name: Docker PUSH to ECR
+        run: |
+          echo "Docker Push Started"
+          docker tag ${BACKEND_IMAGE}:${IMAGE_TAG} $BACKEND_FULL
+          docker tag ${FRONTEND_IMAGE}:${IMAGE_TAG} $FRONTEND_FULL
+          docker push $BACKEND_FULL
+          docker push $FRONTEND_FULL
+
+      - name: Kubernetes Deployment
+        run: |
+          echo "AWS Login to EKS Started"
+          aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
+          echo "Namespace and deployment in progress"
+          kubectl apply -f k8s-simple/ns.yaml
+          kubectl apply -f k8s-simple/secret.yaml
+          kubectl apply -f k8s-simple/backend.yaml
+          kubectl apply -f k8s-simple/frontend.yaml
+          # Same "latest" tag every time, so restart to pull the new images
+          kubectl -n $K8S_NAMESPACE rollout restart deployment/backend deployment/frontend
+          kubectl -n $K8S_NAMESPACE rollout status deployment/backend  --timeout=300s
+          kubectl -n $K8S_NAMESPACE rollout status deployment/frontend --timeout=180s
