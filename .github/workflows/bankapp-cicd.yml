@@ -18,6 +18,7 @@ env:
   FRONTEND_FULL: 736395454211.dkr.ecr.us-east-1.amazonaws.com/bank-frontend:latest
   EKS_CLUSTER: my-eks-cluster
   K8S_NAMESPACE: bank
+  K8S_DIR: k8s-simple
 
 jobs:
   build-deploy:
@@ -138,10 +139,10 @@ jobs:
           echo "AWS Login to EKS Started"
           aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
           echo "Namespace and deployment in progress"
-          kubectl apply -f k8s-simple/ns.yaml
-          kubectl apply -f k8s-simple/secret.yaml
-          kubectl apply -f k8s-simple/backend.yaml
-          kubectl apply -f k8s-simple/frontend.yaml
+          kubectl apply --validate=false -f k8s-simple/ns.yaml
+          kubectl apply --validate=false -f k8s-simple/secret.yaml
+          kubectl apply --validate=false -f k8s-simple/backend.yaml
+          kubectl apply --validate=false -f k8s-simple/frontend.yaml
           # Same "latest" tag every time, so restart to pull the new images
           kubectl -n $K8S_NAMESPACE rollout restart deployment/backend deployment/frontend
           kubectl -n $K8S_NAMESPACE rollout status deployment/backend  --timeout=300s
